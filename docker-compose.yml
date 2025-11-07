@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  clion-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USERNAME: developer
+        USER_UID: 1000
+        USER_GID: 1000
+    container_name: clion-cpp-dev
+    # Привилегированный режим для ptrace (необходим для отладки)
+    privileged: true
+    # Альтернатива privileged (более безопасно)
+    # cap_add:
+    #   - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    ports:
+      - "2222:22"  # SSH порт для подключения CLion
+    volumes:
+      # Монтируем директорию проекта
+      - ./project:/workspace
+      # Кэш CMake для ускорения сборки
+      - cmake-cache:/home/developer/.cmake
+      # Кэш ccache для ускорения компиляции
+      - ccache:/home/developer/.ccache
+    environment:
+      - DISPLAY=${DISPLAY:-:0}  # Для GUI приложений (опционально)
+    # Запускаем SSH сервер
+    command: /usr/sbin/sshd -D
+    # Автоматический перезапуск
+    restart: unless-stopped
+    # Имя хоста для удобства
+    hostname: clion-dev
+
+volumes:
+  cmake-cache:
+  ccache:
